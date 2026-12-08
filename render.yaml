@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: aura-io
+    runtime: static
+    buildCommand: ""
+    staticPublishPath: .
