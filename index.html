@@ -9,13 +9,6 @@
   
   
 
-<link rel="manifest" href="./manifest.json">
-<meta name="theme-color" content="#101018">
-<script>
-if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("./sw.js");
-}
-</script>
 /*
      FILE ARCHIVED ON 22:39:25 Dec 14, 2024 AND RETRIEVED FROM THE
      INTERNET ARCHIVE ON 20:51:09 Jul 30, 2026.
@@ -37,6 +30,14 @@ playback timings (ms):
   PetaboxLoader3.resolve: 242.492 (2)
   load_resource: 321.556
 *//* Hide buttons for features this server does not provide. */
+
+<link rel="manifest" href="./manifest.json">
+<meta name="theme-color" content="#101018">
+<script>
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js");
+}
+</script>
 .i { display: none !important; } /* Sign in with Discord */
 [style*="icons/discord.svg"],
 [style*="icons/changelog.svg"] { display: none !important; }
