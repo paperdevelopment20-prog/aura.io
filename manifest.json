@@ -1,0 +1,10 @@
+{
+  "name": "Aura.io",
+  "short_name": "Aura.io",
+  "description": "Roll for rare auras and discover them all.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#101018",
+  "theme_color": "#101018"
+}
