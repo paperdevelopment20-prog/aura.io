@@ -339,24 +339,11 @@ const RX_eh=RX_fx((g,T)=>{
  // behind the dark center.
  g.save();g.rotate(-.32+Math.sin(T*.24)*.025);
  for(let k=0;k<5;k++){
-  const rx=292+k*7,ry=96+k*3;
+  g.beginPath();
+  g.ellipse(0,0,292+k*7,96+k*3,0,.10,Math.PI-.10);
   g.strokeStyle=["#ff9cf7","#55e7ff","#fff0ff","#a34dff","#ffb4ed"][k];
-  g.lineWidth=5-k*.45;
-  // Draw each curved shoulder as its own path. Keeping the arcs separate
-  // prevents Canvas from joining their endpoints with an unwanted straight line.
-  g.globalAlpha=.58-k*.065;g.shadowColor=g.strokeStyle;g.shadowBlur=8;
-  // Keep the two visible shoulders on the outside of the black core.
-  // Each is a genuine ellipse arc, not a pair of joined straight segments.
-  g.beginPath();g.ellipse(0,0,rx,ry,0,-.82,.82);g.stroke();
-  g.beginPath();g.ellipse(0,0,rx,ry,0,Math.PI-.82,Math.PI+.82);g.stroke();
-  // Bright dashed highlights travel along those same curved shoulders.
-  g.globalAlpha=.98-k*.075;g.lineWidth=Math.max(1.8,3.8-k*.35);
-  g.setLineDash([34+k*3,58+k*4]);
-  g.lineDashOffset=-T*(135+k*24);
-  g.shadowBlur=15;
-  g.beginPath();g.ellipse(0,0,rx,ry,0,-.82,.82);g.stroke();
-  g.beginPath();g.ellipse(0,0,rx,ry,0,Math.PI-.82,Math.PI+.82);g.stroke();
-  g.setLineDash([]);
+  g.globalAlpha=.78-k*.09;g.lineWidth=5-k*.45;
+  g.shadowColor=g.strokeStyle;g.shadowBlur=12;g.stroke();
  }
  g.shadowBlur=0;g.restore();
 
