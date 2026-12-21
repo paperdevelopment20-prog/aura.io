@@ -6,6 +6,9 @@
     "start": "node server.js",
     "test": "node --test"
   },
+  "dependencies": {
+    "ws": "^8.23.4"
+  },
   "engines": {
     "node": ">=18"
   }
