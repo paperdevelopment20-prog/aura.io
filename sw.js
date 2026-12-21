@@ -8,7 +8,7 @@ self.addEventListener("install", event => {
         "./",
         "./index.html",
         "./manifest.json",
-        "./game-lobbies.js"
+        "./multiplayer.js"
       ])
     )
   );
