@@ -7,8 +7,7 @@ self.addEventListener("install", event => {
       cache.addAll([
         "./",
         "./index.html",
-        "./manifest.json",
-        "./multiplayer.js"
+        "./manifest.json"
       ])
     )
   );
