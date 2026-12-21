@@ -6,7 +6,6 @@ const { createMultiplayerServer } = require("../server");
 
 let server;
 let baseUrl;
-const eventControllers = [];
 
 before(async () => {
   server = createMultiplayerServer();
@@ -15,78 +14,45 @@ before(async () => {
 });
 
 after(async () => {
-  for (const controller of eventControllers) controller.abort();
   await new Promise(resolve => server.close(resolve));
 });
 
-function eventReader(response) {
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
-  return {
-    async waitFor(eventName) {
-      while (true) {
-        const eventStart = buffer.indexOf(`event: ${eventName}\n`);
-        if (eventStart !== -1) {
-          const eventEnd = buffer.indexOf("\n\n", eventStart);
-          if (eventEnd !== -1) {
-            const event = buffer.slice(eventStart, eventEnd);
-            buffer = buffer.slice(eventEnd + 2);
-            return JSON.parse(event.split("\n").find(line => line.startsWith("data: ")).slice(6));
-          }
-        }
-        const { done, value } = await reader.read();
-        assert.equal(done, false, "event stream closed unexpectedly");
-        buffer += decoder.decode(value, { stream: true });
-      }
-    }
-  };
+async function post(path, body) {
+  return fetch(`${baseUrl}${path}`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body)
+  });
 }
 
-test("lobby exposes live presence and broadcasts chat safely", async () => {
+test("game lobby registry reports shared occupancy and releases departed players", async () => {
   const health = await fetch(`${baseUrl}/health`);
   assert.deepEqual(await health.json(), { status: "ok" });
 
-  const invalidJoin = await fetch(`${baseUrl}/api/join`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ name: "Guest" })
-  });
-  assert.equal(invalidJoin.status, 400);
+  const initial = await fetch(`${baseUrl}/api/lobbies`);
+  const initialLobbies = (await initial.json()).lobbies;
+  assert.equal(initialLobbies.length, 10);
+  assert.deepEqual(initialLobbies[2], { id: 3, players: 0, max: 20 });
 
-  const firstJoin = await fetch(`${baseUrl}/api/join`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ name: "AlphaPlayer" })
-  });
+  const firstJoin = await post("/api/lobbies/join", { lobbyId: 3 });
   assert.equal(firstJoin.status, 201);
   const { sessionId } = await firstJoin.json();
-
-  const controller = new AbortController();
-  eventControllers.push(controller);
-  const stream = await fetch(`${baseUrl}/api/events?sessionId=${sessionId}`, {
-    signal: controller.signal
-  });
-  const events = eventReader(stream);
-  assert.equal((await events.waitFor("state")).players[0].name, "AlphaPlayer");
-
-  const secondJoin = await fetch(`${baseUrl}/api/join`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ name: "[AURA]BetaPlayer" })
-  });
+  const secondJoin = await post("/api/lobbies/join", { lobbyId: 3 });
   assert.equal(secondJoin.status, 201);
-  const presence = await events.waitFor("presence");
-  assert.deepEqual(presence.map(player => player.name).sort(), ["AlphaPlayer", "[AURA]BetaPlayer"]);
 
-  const chat = await fetch(`${baseUrl}/api/chat`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ sessionId, text: "<hello>" })
-  });
-  assert.equal(chat.status, 204);
-  const message = await events.waitFor("chat");
-  assert.equal(message.name, "AlphaPlayer");
-  assert.equal(message.text, "<hello>");
-  assert.equal(typeof message.at, "number");
+  const occupied = await fetch(`${baseUrl}/api/lobbies`);
+  assert.equal((await occupied.json()).lobbies[2].players, 2);
+
+  const heartbeat = await post("/api/lobbies/heartbeat", { sessionId });
+  assert.equal(heartbeat.status, 204);
+  const leave = await post("/api/lobbies/leave", { sessionId });
+  assert.equal(leave.status, 204);
+
+  const remaining = await fetch(`${baseUrl}/api/lobbies`);
+  assert.equal((await remaining.json()).lobbies[2].players, 1);
+});
+
+test("game lobby registry rejects invalid lobby IDs", async () => {
+  const response = await post("/api/lobbies/join", { lobbyId: 11 });
+  assert.equal(response.status, 400);
 });
